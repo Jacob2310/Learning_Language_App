@@ -222,6 +222,32 @@ h2.sec{font-size:22px;margin:6px 0 16px}
 .spk.micsm{background:var(--bad);box-shadow:0 4px 0 var(--bad-d)}
 .best{font-weight:800;font-size:13px;min-width:44px;text-align:right;color:var(--muted)}
 .best.ok{color:var(--green)}
+#toc{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;align-items:center;justify-content:center;z-index:50;padding:16px}
+#toc.on{display:flex}
+#toc .box{background:var(--panel);border-radius:20px;max-width:520px;width:100%;max-height:min(80vh,720px);display:flex;flex-direction:column;overflow:hidden}
+#toc .thead{display:flex;align-items:center;justify-content:space-between;padding:16px 18px;border-bottom:2px solid var(--line)}
+#toc .thead h3{margin:0;font-size:19px}
+#toc .tbody{overflow:auto;padding:8px 12px 14px}
+#toc details{border-bottom:1px solid var(--line)}
+#toc details:last-child{border-bottom:0}
+#toc summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:10px;padding:12px 6px;font-weight:800}
+#toc summary::-webkit-details-marker{display:none}
+#toc summary .ti{font-size:22px}
+#toc summary .tn{flex:1;min-width:0}
+#toc summary .tn small{display:block;font-weight:600;color:var(--muted);font-size:12.5px}
+#toc summary::after{content:'▸';color:var(--muted);transition:transform .15s}
+#toc details[open] summary::after{transform:rotate(90deg)}
+#toc .tu{display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:none;border:0;border-radius:12px;padding:9px 10px 9px 14px;color:var(--ink);font:inherit;cursor:pointer}
+#toc .tu:hover{background:var(--line)}
+#toc .tu .dot{width:10px;height:10px;border-radius:50%;flex:none}
+#toc .tu .tt{flex:1;min-width:0}
+#toc .tu .tt small{color:var(--muted);font-weight:700;font-size:11.5px;letter-spacing:.04em}
+#toc .tu .tt div{font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#toc .tu .tp{font-size:12.5px;color:var(--muted);font-weight:700;white-space:nowrap}
+.tocbtn{margin-left:auto;flex:none;white-space:nowrap}
+.unit{scroll-margin-top:16px}
+.unit.flash .unit-head{animation:tocflash 1.2s ease}
+@keyframes tocflash{0%,100%{filter:none}30%{filter:brightness(1.25) saturate(1.2)}}
 #modal{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;align-items:center;justify-content:center;z-index:50;padding:16px}
 #modal.on{display:flex}
 #modal .box{background:var(--panel);border-radius:20px;padding:24px;max-width:400px;width:100%;text-align:center}
@@ -232,6 +258,10 @@ h2.sec{font-size:22px;margin:6px 0 16px}
 #mcourses{display:none}
 /* Điện thoại: menu cố định ở đáy, chọn khóa học bằng hàng nút nhỏ ở đầu trang (laptop không đổi) */
 @media (max-width:760px){
+  .unit{scroll-margin-top:70px}
+  #toc{padding:10px}
+  #toc .box{max-height:85vh}
+  .tocbtn{padding:8px 10px;font-size:13px;min-width:0}
   #app{display:block}
   nav{position:fixed;left:0;right:0;bottom:0;top:auto;height:auto;flex-direction:row;gap:2px;padding:6px 4px calc(6px + env(safe-area-inset-bottom));border-right:none;border-top:2px solid var(--line);background:var(--bg);z-index:6;overflow:visible}
   .logo,.navlabel{display:none} #courseList{display:none!important}
@@ -283,6 +313,7 @@ h2.sec{font-size:22px;margin:6px 0 16px}
   </div></div>
 </div>
 
+<div id="toc"><div class="box"><div class="thead"><h3>📑 Mục lục</h3><button class="btn ghost" id="tocClose" style="min-width:0;padding:8px 14px">✕</button></div><div class="tbody" id="tocBody"></div></div></div>
 <div id="modal"><div class="box"><p id="modalMsg"></p><div class="acts">
   <button class="btn ghost" id="modalNo">Hủy</button><button class="btn red" id="modalYes">Đồng ý</button></div></div></div>
 
@@ -32136,7 +32167,7 @@ function voiceWarning(){
 }
 function renderLearn(){
   let idx=0, html=`<div class="mobile-stats">${statsHtml()}</div>` + voiceWarning()
-    + `<div class="course-title"><span class="lcourse" style="width:44px;height:44px;font-size:18px">${C.badge}</span><div><h2>${C.full}</h2><span class="small muted">${C.sub}</span></div></div>`;
+    + `<div class="course-title"><span class="lcourse" style="width:44px;height:44px;font-size:18px">${C.badge}</span><div><h2>${C.full}</h2><span class="small muted">${C.sub}</span></div><button class="btn ghost tocbtn" id="tocBtn">📑 Mục lục</button></div>`;
   const firstOpen = firstOpenIdx();
   const offs=[0,70,0,-70];
   UNITS.forEach((u,ui)=>{
@@ -32146,7 +32177,7 @@ function renderLearn(){
       html += `<div class="level"><div class="lvicon">${lv.icon}</div><div style="flex:1"><b>${C.levels?'PHẦN':'CẤP ĐỘ'} ${u.lvl+1} · ${lv.name.toUpperCase()}</b>
         <span>${lv.desc} · ${nUnits} chương</span></div>${locked?`<button class="btn ghost skipbtn" data-lvl="${u.lvl}">Học vượt</button>`:''}</div>`;
     }
-    html += `<section class="unit"><div class="unit-head" style="background:${u.c}"><div><small style="opacity:.85;font-weight:700;letter-spacing:.06em">CHƯƠNG ${ui+1}</small><h2>${esc(u.title)}</h2><p>${esc(u.desc)}</p></div><div class="uzh">${esc(u.zh)}</div></div><div class="path">`;
+    html += `<section class="unit" id="unit-${ui}"><div class="unit-head" style="background:${u.c}"><div><small style="opacity:.85;font-weight:700;letter-spacing:.06em">CHƯƠNG ${ui+1}</small><h2>${esc(u.title)}</h2><p>${esc(u.desc)}</p></div><div class="uzh">${esc(u.zh)}</div></div><div class="path">`;
     lessonsOf(u).forEach(l=>{
       const i = idx++, un=isUnlocked(i), done=!!P.done[l.key], cur=i===firstOpen;
       html += `<div class="nodewrap" style="transform:translateX(${offs[i%4]}px)">
@@ -32159,6 +32190,7 @@ function renderLearn(){
   html += `<p class="muted" style="text-align:center">🎉 Hết khóa học hiện tại. Hãy luyện tập để nhớ lâu hơn!</p>`;
   $('#main').innerHTML = html;
   document.querySelectorAll('.node[data-i]').forEach(b=>b.onclick=()=>startLesson(ALL_LESSONS[+b.dataset.i]));
+  $('#tocBtn').onclick=openToc;
   document.querySelectorAll('.skipbtn').forEach(b=>b.onclick=()=>{
     const lv=+b.dataset.lvl;
     askConfirm(`Mở khóa cấp độ "${LV[lv].name}" để học ngay? Tất cả bài ở các cấp thấp hơn cũng sẽ được mở khóa, bạn có thể quay lại học bất cứ lúc nào.`, ()=>{
@@ -32167,6 +32199,35 @@ function renderLearn(){
   });
   const c=$('.node.current'); if(c && !renderLearn.scrolled){ renderLearn.scrolled=true; c.scrollIntoView({block:'center'}); }
 }
+// Mục lục: mỗi cấp độ là một mục thu gọn được, bên trong là các chương; bấm chương để cuộn tới chương đó
+function openToc(){
+  const fo=ALL_LESSONS[firstOpenIdx()], curU=fo?fo.unit:null;
+  let idx=0, h='';
+  const lvls=[...new Set(UNITS.map(u=>u.lvl))];
+  lvls.forEach(lv=>{
+    const us=UNITS.map((u,ui)=>({u,ui})).filter(x=>x.u.lvl===lv), L=LV[lv];
+    let rows='', dn=0, tot=0, hasCur=false;
+    us.forEach(({u,ui})=>{
+      const ls=lessonsOf(u), start=idx; idx+=ls.length;
+      const d=ls.filter(l=>P.done[l.key]).length; dn+=d; tot+=ls.length;
+      const open=isUnlocked(start), cur=u===curU; if(cur) hasCur=true;
+      const st = d===ls.length ? '✓' : cur ? '▶' : open ? `${d}/${ls.length}` : '🔒';
+      rows+=`<button class="tu" data-u="${ui}"><span class="dot" style="background:${u.c}"></span><span class="tt"><small>CHƯƠNG ${ui+1}</small><div>${esc(u.title)}</div></span><span class="tp">${st}</span></button>`;
+    });
+    h+=`<details ${hasCur?'open':''}><summary><span class="ti">${L.icon}</span><span class="tn">${C.levels?'Phần':'Cấp độ'} ${lv+1} · ${esc(L.name)}<small>${us.length} chương · ${dn}/${tot} bài</small></span></summary>${rows}</details>`;
+  });
+  $('#tocBody').innerHTML=h;
+  const m=$('#toc'); m.classList.add('on');
+  const close=()=>m.classList.remove('on');
+  $('#tocClose').onclick=close; m.onclick=e=>{ if(e.target===m) close(); };
+  m.querySelectorAll('.tu').forEach(b=>b.onclick=()=>{
+    close(); const sec=document.getElementById('unit-'+b.dataset.u); if(!sec) return;
+    sec.scrollIntoView({block:'start'});
+    sec.classList.remove('flash'); void sec.offsetWidth; sec.classList.add('flash');
+  });
+  const cb=[...m.querySelectorAll('.tu')].find(b=>b.querySelector('.tp').textContent==='▶'); const tb=$('#tocBody'); tb.scrollTop = cb ? cb.offsetTop - tb.offsetTop - tb.clientHeight/2 : 0;
+}
+document.addEventListener('keydown',e=>{ if(e.key==='Escape') $('#toc')?.classList.remove('on'); });
 let vocabLv = {}, vocabQ = '';
 function vocabCard(w){ return `<button class="vcard ${P.learned[w.zh]?'':'locked'}" data-say="${esc(w.zh)}"><div class="zh">${esc(w.zh)}</div><div class="jp">${w.jp}</div><div class="vi">${esc(w.vi)}</div>${w.note?`<div class="vnote">💡 ${esc(w.note)}</div>`:''}</button>`; }
 function vocabUnit(u){
