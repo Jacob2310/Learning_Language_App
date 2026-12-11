@@ -222,6 +222,10 @@ h2.sec{font-size:22px;margin:6px 0 16px}
 .spk.micsm{background:var(--bad);box-shadow:0 4px 0 var(--bad-d)}
 .best{font-weight:800;font-size:13px;min-width:44px;text-align:right;color:var(--muted)}
 .best.ok{color:var(--green)}
+.jumpbtns{position:fixed;bottom:24px;right:calc(316px + max(0px,(100vw - 1260px)/2));display:flex;flex-direction:column;gap:10px;z-index:5}
+.jumpbtns button{width:46px;height:46px;border-radius:50%;border:2px solid var(--line);background:var(--panel);color:var(--ink);font-size:20px;font-weight:800;cursor:pointer;box-shadow:0 4px 0 var(--line);display:grid;place-items:center;padding:0;transition:opacity .2s}
+.jumpbtns button:active{transform:translateY(3px);box-shadow:0 1px 0 var(--line)}
+.jumpbtns button.dim{opacity:0;pointer-events:none}
 #toc{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;align-items:center;justify-content:center;z-index:50;padding:16px}
 #toc.on{display:flex}
 #toc .box{background:var(--panel);border-radius:20px;max-width:520px;width:100%;max-height:min(80vh,720px);display:flex;flex-direction:column;overflow:hidden}
@@ -254,11 +258,13 @@ h2.sec{font-size:22px;margin:6px 0 16px}
 #modal p{font-size:17px;font-weight:600;margin:0 0 20px}
 #modal .acts{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
 .mobile-stats{display:none;justify-content:space-around;margin-bottom:18px}
-@media (max-width:1100px){ #app{grid-template-columns:220px 1fr} aside{display:none} .mobile-stats{display:flex} }
+@media (max-width:1100px){ #app{grid-template-columns:220px 1fr} aside{display:none} .mobile-stats{display:flex}  .jumpbtns{right:calc(16px + max(0px,(100vw - 940px)/2))} }
 #mcourses{display:none}
 /* Điện thoại: menu cố định ở đáy, chọn khóa học bằng hàng nút nhỏ ở đầu trang (laptop không đổi) */
 @media (max-width:760px){
   .unit{scroll-margin-top:70px}
+  .jumpbtns{right:12px;bottom:calc(78px + env(safe-area-inset-bottom));gap:8px}
+  .jumpbtns button{width:42px;height:42px;font-size:18px}
   #toc{padding:10px}
   #toc .box{max-height:85vh}
   .tocbtn{padding:8px 10px;font-size:13px;min-width:0}
@@ -32187,10 +32193,14 @@ function renderLearn(){
     });
     html += `</div></section>`;
   });
+  html += `<div class="jumpbtns"><button id="jTop" title="Lên đầu" aria-label="Lên đầu">↑</button><button id="jBot" title="Xuống cuối" aria-label="Xuống cuối">↓</button></div>`;
   html += `<p class="muted" style="text-align:center">🎉 Hết khóa học hiện tại. Hãy luyện tập để nhớ lâu hơn!</p>`;
   $('#main').innerHTML = html;
   document.querySelectorAll('.node[data-i]').forEach(b=>b.onclick=()=>startLesson(ALL_LESSONS[+b.dataset.i]));
   $('#tocBtn').onclick=openToc;
+  $('#jTop').onclick=()=>{ scrollTo({top:0}); updJump(); };
+  $('#jBot').onclick=()=>{ scrollTo({top:document.documentElement.scrollHeight}); updJump(); };
+  updJump();
   document.querySelectorAll('.skipbtn').forEach(b=>b.onclick=()=>{
     const lv=+b.dataset.lvl;
     askConfirm(`Mở khóa cấp độ "${LV[lv].name}" để học ngay? Tất cả bài ở các cấp thấp hơn cũng sẽ được mở khóa, bạn có thể quay lại học bất cứ lúc nào.`, ()=>{
@@ -32199,6 +32209,13 @@ function renderLearn(){
   });
   const c=$('.node.current'); if(c && !renderLearn.scrolled){ renderLearn.scrolled=true; c.scrollIntoView({block:'center'}); }
 }
+// Nút lên đầu / xuống cuối: ẩn nút nào không cần (đang ở đầu thì ẩn ↑, ở cuối thì ẩn ↓)
+function updJump(){
+  const t=$('#jTop'), b=$('#jBot'); if(!t) return;
+  const y=scrollY, max=document.documentElement.scrollHeight-innerHeight;
+  t.classList.toggle('dim', y<300); b.classList.toggle('dim', y>max-300);
+}
+addEventListener('scroll', updJump, {passive:true});
 // Mục lục: mỗi cấp độ là một mục thu gọn được, bên trong là các chương; bấm chương để cuộn tới chương đó
 function openToc(){
   const fo=ALL_LESSONS[firstOpenIdx()], curU=fo?fo.unit:null;
@@ -32223,7 +32240,7 @@ function openToc(){
   m.querySelectorAll('.tu').forEach(b=>b.onclick=()=>{
     close(); const sec=document.getElementById('unit-'+b.dataset.u); if(!sec) return;
     sec.scrollIntoView({block:'start'});
-    sec.classList.remove('flash'); void sec.offsetWidth; sec.classList.add('flash');
+    updJump(); sec.classList.remove('flash'); void sec.offsetWidth; sec.classList.add('flash');
   });
   const cb=[...m.querySelectorAll('.tu')].find(b=>b.querySelector('.tp').textContent==='▶'); const tb=$('#tocBody'); tb.scrollTop = cb ? cb.offsetTop - tb.offsetTop - tb.clientHeight/2 : 0;
 }
