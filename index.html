@@ -31876,10 +31876,14 @@ function beep(ok){
    ===================================================================== */
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
 const isEdge = /Edg\//.test(navigator.userAgent);
+// iPhone/iPad (mọi trình duyệt trên iOS đều dùng bộ nhận dạng của Apple)
+const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform==='MacIntel' && navigator.maxTouchPoints>1);
+const isAppleSR = isIOS || (/Safari\//.test(navigator.userAgent) && !/Chrome|Chromium|Edg|Firefox/.test(navigator.userAgent));
 const SPEAK_PASS = 70; // % giống tối thiểu để tính là đạt
 function speechOK(){ return !!SR && st.speakOn !== false; }
 function srLangs(){
-  if(C.id==='yue') return isEdge ? ['zh-HK','yue-Hant-HK'] : ['yue-Hant-HK','zh-HK'];
+  // Apple nhận tiếng Quảng qua mã zh-HK (Hồng Kông) hoặc yue-CN; Chrome dùng yue-Hant-HK
+  if(C.id==='yue') return isAppleSR ? ['zh-HK','yue-CN','yue-Hant-HK'] : isEdge ? ['zh-HK','yue-Hant-HK'] : ['yue-Hant-HK','zh-HK'];
   if(C.id==='cmn') return ['zh-CN','cmn-Hans-CN'];
   return ['en-US','en-GB'];
 }
@@ -31893,6 +31897,14 @@ const SR_ERR = {
   'language-not-supported':'Trình duyệt chưa hỗ trợ nhận dạng ngôn ngữ này.',
   'start':'Không bật được micro, hãy thử lại.',
 };
+// iPhone/iPad: đổi trình duyệt không giúp gì (đều dùng bộ nhận dạng của Apple) → hướng dẫn cài đặt máy
+if(isIOS) Object.assign(SR_ERR, {
+  'not-allowed':'Safari chưa cho dùng micro. Bấm aA trên thanh địa chỉ → Cài đặt trang web → Micrô → Cho phép, rồi thử lại.',
+  'service-not-allowed':'iPhone chưa cho nhận dạng giọng nói ngôn ngữ này. Vào Cài đặt → Cài đặt chung → Bàn phím: bật Đọc chính tả và thêm bàn phím của ngôn ngữ đang học (tiếng Quảng: "Tiếng Quảng Đông – Phồn thể"). Kiểm tra cả Thời gian sử dụng → Bị giới hạn nội dung & quyền riêng tư → Siri & Đọc chính tả.',
+  'audio-capture':'Không dùng được micro. Đóng các app khác đang dùng micro rồi thử lại.',
+  'unsupported':'Trình duyệt này không hỗ trợ nhận dạng giọng nói. Hãy cập nhật iOS và dùng Safari.',
+  'language-not-supported':'iPhone chưa có ngôn ngữ này để đọc chính tả. Thêm bàn phím của ngôn ngữ đó trong Cài đặt → Cài đặt chung → Bàn phím.',
+});
 let recActive=null;
 function stopListening(){ if(recActive){ try{ recActive.stop(); }catch(e){} } }
 function listen(h, li=0){
@@ -31909,7 +31921,8 @@ function listen(h, li=0){
     if(res.isFinal){ done=true; h.onResult(alts,true); } else h.onResult(alts,false);
   };
   r.onerror=e=>{
-    if(e.error==='language-not-supported' && li+1<langs.length){ retry=true; done=true; return; }
+    // Safari báo mã ngôn ngữ không dùng được bằng service-not-allowed → thử mã kế tiếp
+    if((e.error==='language-not-supported' || (isAppleSR && e.error==='service-not-allowed')) && li+1<langs.length){ retry=true; done=true; return; }
     if(e.error!=='aborted'){ done=true; h.onError(e.error); }
   };
   r.onend=()=>{
