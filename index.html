@@ -31824,12 +31824,21 @@ function addXp(n){
   if(st.lastDay!==t){ st.streak = st.lastDay===yesterday() ? st.streak+1 : 1; st.lastDay=t; }
   st.xp+=n; st.daily[t]=(st.daily[t]||0)+n; save();
 }
-// Bài mở khóa khi xong bài trước, hoặc là bài đầu của một cấp độ mà người học đã chọn "học vượt"
+// Bài mở khóa khi xong bài trước, hoặc là bài đầu của một cấp độ mà người học đã chọn "học vượt".
+// Học vượt tới cấp X thì mọi bài ở các cấp thấp hơn X đều mở khóa.
 function isLevelStart(i){ return i===0 || ALL_LESSONS[i].unit.lvl !== ALL_LESSONS[i-1].unit.lvl; }
+function skipLevel(){ const k=P.skip?Object.keys(P.skip).map(Number):[]; return k.length?Math.max(...k):-Infinity; }
 function isUnlocked(i){
   if(i===0 || P.done[ALL_LESSONS[i].key] || P.done[ALL_LESSONS[i-1].key]) return true;
   const lv = ALL_LESSONS[i].unit.lvl;
+  if(lv < skipLevel()) return true;
   return isLevelStart(i) && (!!C.allOpen || !!(P.skip && P.skip[lv]));
+}
+// Bài "hiện tại": ưu tiên bài chưa học ở cấp vừa học vượt tới, không kéo người học về bài đầu khóa
+function firstOpenIdx(){
+  const sl=skipLevel(), open=(l,i)=>isUnlocked(i)&&!P.done[l.key];
+  const j=ALL_LESSONS.findIndex((l,i)=>l.unit.lvl>=sl&&open(l,i));
+  return j>=0 ? j : ALL_LESSONS.findIndex(open);
 }
 
 /* =====================================================================
@@ -32067,7 +32076,7 @@ function renderPractice(){
 function renderSpeak(){
   stopListening();
   st.speakUnit = st.speakUnit || {};
-  const firstOpen = ALL_LESSONS.find((l,i)=>isUnlocked(i)&&!P.done[l.key]);
+  const firstOpen = ALL_LESSONS[firstOpenIdx()];
   const uid = st.speakUnit[C.id] || (firstOpen ? firstOpen.unit.id : UNITS[0].id);
   const u = UNITS.find(x=>x.id===uid) || UNITS[0];
   const items = [...u.sents, ...u.words];
@@ -32128,7 +32137,7 @@ function voiceWarning(){
 function renderLearn(){
   let idx=0, html=`<div class="mobile-stats">${statsHtml()}</div>` + voiceWarning()
     + `<div class="course-title"><span class="lcourse" style="width:44px;height:44px;font-size:18px">${C.badge}</span><div><h2>${C.full}</h2><span class="small muted">${C.sub}</span></div></div>`;
-  const firstOpen = ALL_LESSONS.findIndex((l,i)=>isUnlocked(i)&&!P.done[l.key]);
+  const firstOpen = firstOpenIdx();
   const offs=[0,70,0,-70];
   UNITS.forEach((u,ui)=>{
     if(ui===0 || u.lvl!==UNITS[ui-1].lvl){
@@ -32152,7 +32161,7 @@ function renderLearn(){
   document.querySelectorAll('.node[data-i]').forEach(b=>b.onclick=()=>startLesson(ALL_LESSONS[+b.dataset.i]));
   document.querySelectorAll('.skipbtn').forEach(b=>b.onclick=()=>{
     const lv=+b.dataset.lvl;
-    askConfirm(`Mở khóa cấp độ "${LV[lv].name}" để học ngay? Các bài ở cấp thấp hơn vẫn giữ nguyên, bạn có thể quay lại học bất cứ lúc nào.`, ()=>{
+    askConfirm(`Mở khóa cấp độ "${LV[lv].name}" để học ngay? Tất cả bài ở các cấp thấp hơn cũng sẽ được mở khóa, bạn có thể quay lại học bất cứ lúc nào.`, ()=>{
       P.skip = P.skip || {}; for(let k=1;k<=lv;k++) P.skip[k]=1; save(); renderLearn.scrolled=false; render();
     });
   });
